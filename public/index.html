@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Route Finder</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: #12343b; color: #12343b; padding: 24px; }
+  main { max-width: 900px; margin: auto; background: #fff; border-radius: 16px; overflow: hidden; display: flex; flex-wrap: wrap; }
+  .panel { flex: 1 1 260px; padding: 28px; }
+  .map { flex: 2 1 400px; background: #e3f1e4; display: flex; align-items: center; }
+  h1 { margin: 0 0 16px; font-size: 1.7rem; }
+  label { display: block; margin-top: 12px; font-weight: 600; }
+  select, button { width: 100%; padding: 11px; margin-top: 4px; font: inherit; border-radius: 8px; border: 1px solid #9bb5b0; }
+  button { margin-top: 20px; background: #ff7a45; border: 0; font-weight: 700; cursor: pointer; }
+  button:hover { background: #ff9566; }
+  #result { line-height: 1.6; }
+  svg { width: 100%; }
+  line { stroke: #b4ccb9; stroke-width: 6; stroke-linecap: round; }
+  line.on { stroke: #ff7a45; stroke-width: 9; }
+  circle { fill: #fff; stroke: #12343b; stroke-width: 4; }
+  circle.on { fill: #ff7a45; }
+  text { font-size: 14px; text-anchor: middle; fill: #12343b; }
+  .metres { font-size: 11px; fill: #53706a; }
+</style>
+</head>
+<body>
+<main>
+  <section class="panel">
+    <h1>Campus Route Finder</h1>
+    <label for="from">Start</label><select id="from"></select>
+    <label for="to">Destination</label><select id="to"></select>
+    <label for="mode">Method</label>
+    <select id="mode">
+      <option value="shortest">Shortest distance</option>
+      <option value="stops">Fewest stops</option>
+    </select>
+    <button onclick="findRoute()">Find route</button>
+    <p id="result" aria-live="polite">Choose two places to see your route.</p>
+  </section>
+  <section class="map"><svg id="map" viewBox="0 0 500 500"></svg></section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const nice = name => name.replace(/_/g, " ");
+let campus;
+
+// Places are arranged in a circle
+function spot(i) {
+  const angle = 2 * Math.PI * i / campus.places.length;
+  return [250 + 190 * Math.cos(angle), 250 + 190 * Math.sin(angle)];
+}
+
+function drawMap(path = []) {
+  const names = campus.places;
+  const onRoute = (a, b) => path.some((p, i) =>
+    (p === a && path[i + 1] === b) || (p === b && path[i + 1] === a));
+  let lines = "", dots = "";
+  for (const [a, b, m] of campus.roads) {
+    const [x1, y1] = spot(a), [x2, y2] = spot(b);
+    lines += `<line class="${onRoute(names[a], names[b]) ? "on" : ""}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>
+      <text class="metres" x="${x1 * 0.6 + x2 * 0.4}" y="${y1 * 0.6 + y2 * 0.4}">${m} m</text>`;
+  }
+  names.forEach((name, i) => {
+    const [x, y] = spot(i);
+    dots += `<circle class="${path.includes(name) ? "on" : ""}" cx="${x}" cy="${y}" r="14"/>
+      <text x="${x}" y="${y + 33}">${nice(name)}</text>`;
+  });
+  $("map").innerHTML = lines + dots;
+}
+
+async function loadCampus() {
+  campus = await (await fetch("/api/places")).json();
+  if (campus.error) { $("result").textContent = campus.error; return; }
+  for (const p of campus.places) {
+    $("from").add(new Option(nice(p), p));
+    $("to").add(new Option(nice(p), p));
+  }
+  $("to").selectedIndex = campus.places.length - 1;
+  drawMap();
+}
+
+async function findRoute() {
+  const query = new URLSearchParams({ from: $("from").value, to: $("to").value, mode: $("mode").value });
+  const data = await (await fetch("/api/route?" + query)).json();
+  if (data.error) { $("result").textContent = data.error; drawMap(); return; }
+  const unit = $("mode").value === "stops" ? " stops" : " metres";
+  $("result").textContent = data.path.map(nice).join(" → ") + ". Total: " + data.total + unit + ".";
+  drawMap(data.path);
+}
+
+loadCampus();
+</script>
+</body>
+</html>

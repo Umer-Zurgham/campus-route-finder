@@ -1,0 +1,16 @@
+# Node packages
+node_modules/
+
+# Compiled C++ program
+engine
+engine.exe
+*.o
+
+# Logs and local settings
+*.log
+.env
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db

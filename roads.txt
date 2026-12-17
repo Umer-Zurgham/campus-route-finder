@@ -1,0 +1,9 @@
+Gate Parking 80
+Gate Admin 150
+Parking Cafeteria 300
+Admin Library 120
+Admin Auditorium 90
+Library CS_Block 100
+Auditorium CS_Block 200
+CS_Block Labs 60
+Cafeteria Labs 110
