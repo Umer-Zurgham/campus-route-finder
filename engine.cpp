@@ -1,11 +1,10 @@
-// Campus Route Finder
 #include <iostream>
 #include <fstream>
 #include <string>
 using namespace std;
 
-const int MAX = 20;      // maximum places
-const int INF = 1000000; // means "not reached yet"
+const int MAX = 20;
+const int INF = 1000000;
 
 string places[MAX];
 struct Road
@@ -13,13 +12,13 @@ struct Road
     int to;
     int metres;
     Road *next;
-}; // linked list node
-Road *graph[MAX] = {NULL}; // adjacency list: one linked list per place
-int total = 0;             // number of places
+};
+Road *graph[MAX] = {NULL}; 
+int total = 0;
 
-// Hash table: place name -> position in places[] (linear probing)
+
 const int SIZE = 41;
-int table[SIZE]; // stores position + 1, 0 means empty
+int table[SIZE];
 
 int findSlot(string name)
 {
@@ -50,7 +49,6 @@ int addPlace(string name)
     return i;
 }
 
-// Insert at the head of the linked list
 void addRoad(int from, int to, int metres)
 {
     graph[from] = new Road{to, metres, graph[from]};
@@ -67,11 +65,10 @@ void loadRoads()
         if (i == -1 || j == -1)
             continue;
         addRoad(i, j, metres);
-        addRoad(j, i, metres); // two-way road
+        addRoad(j, i, metres); 
     }
 }
 
-// Dijkstra: always visit the nearest unvisited place next
 void shortestDistance(int start, int dist[], int parent[])
 {
     bool visited[MAX] = {false};
@@ -95,7 +92,6 @@ void shortestDistance(int start, int dist[], int parent[])
     }
 }
 
-// BFS with a queue: visit places level by level
 void fewestStops(int start, int dist[], int parent[])
 {
     int queue[MAX], front = 0, rear = 0;
@@ -117,7 +113,6 @@ void fewestStops(int start, int dist[], int parent[])
     }
 }
 
-// Follow parents backwards; a stack puts the path in the right order
 void printPath(int end, int length, int parent[])
 {
     int stack[MAX], top = 0;
@@ -148,7 +143,7 @@ int main(int argc, char *argv[])
         for (int i = 0; i < total; i++)
             for (Road *r = graph[i]; r != NULL; r = r->next)
                 if (i < r->to)
-                { // print each road once
+                {
                     cout << (first ? "" : ",") << "[" << i << "," << r->to << "," << r->metres << "]";
                     first = false;
                 }
